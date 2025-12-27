@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Electronic Coffee Menu</title>
+
+  <style>
+    :root{
+      --bg:#f6f1ea;
+      --card:#ffffff;
+      --text:#2a2420;
+      --muted:#7a6f66;
+      --accent:#6b4a2d;
+      --line: rgba(0,0,0,.08);
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+      --radius: 18px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      background:var(--bg); color:var(--text);
+      animation: pageIn .35s ease both;
+    }
+    @keyframes pageIn{ from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+
+    .container{ max-width:1050px; margin:0 auto; padding:18px; }
+
+    .topbar{
+      position: sticky; top:0; z-index:20;
+      background: rgba(246,241,234,.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar .row{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      padding:12px 18px;
+      max-width:1050px; margin:0 auto;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      font-weight:800; letter-spacing:.2px;
+      cursor:pointer;
+      transition: transform .2s ease;
+      user-select:none;
+    }
+    .brand:hover{ transform: translateY(-1px); }
+
+    .pill{
+      font-size:12px; padding:3px 10px; border-radius:999px;
+      border:1px solid var(--line); background:rgba(255,255,255,.6);
+      color:var(--muted);
+    }
+
+    .actions{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .btn{
+      border:1px solid var(--line);
+      background: var(--card);
+      padding:10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      box-shadow: 0 3px 10px rgba(0,0,0,.05);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease, opacity .15s ease;
+      display:inline-flex; gap:8px; align-items:center;
+      user-select:none;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow: 0 10px 20px rgba(0,0,0,.08); }
+    .btn:active{ transform: translateY(0); box-shadow: 0 3px 10px rgba(0,0,0,.05); }
+    .btn.primary{ background: var(--accent); color:white; border-color: transparent; }
+    .btn.primary:hover{ background: #5f4128; }
+    .btn.danger{ background:#fff0f0; border-color: rgba(255,0,0,.18); }
+    .btn.small{ padding:8px 10px; border-radius:10px; font-size:13px; }
+    .btn:disabled{ opacity:.6; cursor:not-allowed; transform:none; }
+    .hidden{ display:none !important; }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      animation: fadeUp .35s ease both;
+    }
+    @keyframes fadeUp{ from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
+    .section{ margin-top:16px; padding:16px; }
+    .h{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .h h2{ margin:0; font-size:20px; }
+    .muted{ color:var(--muted); font-size:14px; line-height:1.4; }
+    .hr{ height:1px; background:var(--line); margin:14px 0; }
+
+    .grid{ display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:14px; }
+    @media (max-width: 900px){ .grid{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width: 560px){
+      .grid{ grid-template-columns: 1fr; }
+      .topbar .row{ padding:10px 12px; }
+      .container{ padding:12px; }
+    }
+
+    .item{
+      border:1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      overflow:hidden;
+      cursor:pointer;
+      transition: transform .16s ease, box-shadow .16s ease;
+      animation: pop .35s ease both;
+      position:relative;
+    }
+    @keyframes pop{ from{opacity:0; transform:scale(.98)} to{opacity:1; transform:scale(1)} }
+    .item:hover{ transform: translateY(-2px); box-shadow: 0 14px 24px rgba(0,0,0,.10); }
+    .item .img{
+      width:100%; height:170px;
+      object-fit: cover; display:block;
+      background: #eee;
+      transition: filter .2s ease;
+    }
+    .item:hover .img{ filter: contrast(1.03) saturate(1.03); }
+    .item .pad{ padding:12px; display:flex; flex-direction:column; gap:6px; }
+    .title{ font-weight:800; }
+    .desc{ color:var(--muted); font-size:13px; line-height:1.35; min-height: 34px; }
+    .rowline{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .price{ font-weight:900; }
+
+    .carousel{ display:flex; gap:14px; overflow:auto; padding-bottom:8px; scroll-behavior:smooth; -webkit-overflow-scrolling: touch; }
+    .carousel::-webkit-scrollbar{ height:10px; }
+    .carousel::-webkit-scrollbar-thumb{ background:rgba(0,0,0,.12); border-radius:999px; }
+    .promo{
+      min-width: 260px;
+      border-radius: 18px;
+      overflow:hidden;
+      border:1px solid var(--line);
+      background:#fff;
+      box-shadow: 0 10px 22px rgba(0,0,0,.08);
+      animation: floatIn .4s ease both;
+      cursor:pointer;
+    }
+    @keyframes floatIn{ from{opacity:0; transform: translateY(8px)} to{opacity:1; transform:none} }
+    .promo img{ width:100%; height:160px; object-fit:cover; display:block; }
+    .promo .pad{ padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .chip{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px;
+      background: rgba(107,74,45,.10);
+      color: var(--accent);
+      font-weight:700;
+      font-size:13px;
+    }
+
+    .backdrop{
+      position:fixed; inset:0; background: rgba(0,0,0,.35);
+      display:none; align-items:center; justify-content:center; padding:18px;
+      z-index:50;
+      animation: dim .2s ease both;
+    }
+    @keyframes dim{ from{opacity:0} to{opacity:1} }
+    .modal{
+      width:min(720px, 100%);
+      background:#fff;
+      border-radius: 18px;
+      border:1px solid var(--line);
+      box-shadow: 0 30px 70px rgba(0,0,0,.25);
+      overflow:hidden;
+      animation: modalIn .22s ease both;
+    }
+    @keyframes modalIn{ from{opacity:0; transform: translateY(10px) scale(.99)} to{opacity:1; transform:none} }
+    .modal .head{
+      padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px;
+      background: rgba(246,241,234,.7);
+      border-bottom:1px solid var(--line);
+    }
+    .modal .head b{ font-size:16px; }
+    .modal .body{ padding:16px; }
+    .form{ display:grid; gap:10px; }
+    .field{ display:grid; gap:6px; }
+    label{ font-size:13px; color:var(--muted); }
+    input, textarea{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius: 12px;
+      padding:10px 12px;
+      font: inherit;
+      outline:none;
+      transition: border-color .15s ease;
+    }
+    input:focus, textarea:focus{ border-color: rgba(107,74,45,.35); }
+    textarea{ min-height: 90px; resize: vertical; }
+    .modal .foot{
+      padding:14px 16px; display:flex; justify-content:flex-end; gap:10px;
+      border-top:1px solid var(--line);
+      background:#fff;
+      flex-wrap:wrap;
+    }
+
+    .toast{
+      position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+      background:#2a2420; color:#fff;
+      padding:10px 14px; border-radius:999px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      opacity:0; pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+      z-index:60;
+      font-size:14px;
+    }
+    .toast.show{ opacity:1; transform:translateX(-50%) translateY(-4px); }
+
+    .qrWrap{ display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+    #qrcode{
+      width:140px; height:140px;
+      padding:10px;
+      background:#fff;
+      border-radius: 16px;
+      border:1px solid var(--line);
+      box-shadow: 0 10px 22px rgba(0,0,0,.08);
+      animation: pop .35s ease both;
+    }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono"; font-size:12px; color:var(--muted); word-break:break-all; }
+
+    .detailImg{
+      width:100%;
+      height:240px;
+      object-fit:cover;
+      border-radius:16px;
+      border:1px solid var(--line);
+      box-shadow: 0 10px 22px rgba(0,0,0,.08);
+      margin-bottom:12px;
+    }
+
+    /* ✅ Pretty hero header */
+    .hero{
+      display:flex;
+      gap:14px;
+      align-items:center;
+      justify-content:space-between;
+      padding:16px;
+      border-radius: 18px;
+      border:1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(107,74,45,.12), rgba(255,255,255,.92)),
+        url("https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1600&q=70") center/cover no-repeat;
+      box-shadow: var(--shadow);
+      margin-bottom:14px;
+      animation: fadeUp .35s ease both;
+    }
+    .hero h1{ margin:0; font-size:22px; line-height:1.1; }
+    .hero .sub{ margin-top:6px; color:var(--muted); font-size:14px; }
+    .hero .heroRight{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+    .hero .heroBtn{
+      background: rgba(255,255,255,.92);
+      border:1px solid var(--line);
+      border-radius: 12px;
+      padding:10px 12px;
+      cursor:pointer;
+      transition: transform .15s ease, box-shadow .15s ease;
+      box-shadow: 0 6px 18px rgba(0,0,0,.08);
+      user-select:none;
+    }
+    .hero .heroBtn:hover{ transform: translateY(-1px); }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="row">
+      <div class="brand" id="brandBtn" title="На старт">
+        ☕ Coffee Menu <span class="pill" id="statusPill">offline</span>
+      </div>
+      <div class="actions">
+        <button class="btn small" id="backBtn">← Back</button>
+        <button class="btn small" id="qrBtn">📷 QR</button>
+        <button class="btn small" id="adminBtn">⚙️ Admin</button>
+        <button class="btn primary small" id="bonusBtn">🎁 Bonus</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card section" id="promosCard">
+      <div class="h">
+        <h2>🔥 <span id="promosTitle">Акции и новинки</span></h2>
+        <div class="muted">Swipe →</div>
+      </div>
+      <div class="carousel" id="promosList"></div>
+      <div class="muted" id="promosEmpty" style="display:none;">Пока нет акций. Добавь через Admin → Add promo.</div>
+    </div>
+
+    <div class="card section" id="mainCard">
+      <div id="content"></div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="modalWrap">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="head">
+        <b id="modalTitle">Modal</b>
+        <button class="btn small" id="modalClose">✕</button>
+      </div>
+      <div class="body" id="modalBody"></div>
+      <div class="foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">OK</div>
+
+  <!-- Firebase v8 -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+  <!-- QR lib -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    /***********************
+     * Firebase config (твои данные)
+     ***********************/
+    const firebaseConfig = {
+      apiKey: "AIzaSyB50T5eXnYPlfMxpTiMif7UMDP50MqQxjU",
+      authDomain: "coffee-menu-df5d6.firebaseapp.com",
+      projectId: "coffee-menu-df5d6",
+      storageBucket: "coffee-menu-df5d6.appspot.com",
+      messagingSenderId: "245372943282",
+      appId: "1:245372943282:web:5c63173e3a32437ab602ab",
+      measurementId: "G-594ENRFES9"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    /***********************
+     * Default images (если не ввели ссылку)
+     ***********************/
+    const DEFAULT_IMG = {
+      cat: "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1200&q=70",
+      tea: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1200&q=70",
+      coffee: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=70",
+      dessert: "https://images.unsplash.com/photo-1505253758473-96b7015fcd40?auto=format&fit=crop&w=1200&q=70",
+      item: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=70",
+      promo: "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=1200&q=70",
+    };
+
+    function safeImg(url, fallback){
+      return url && url.trim() ? url.trim() : fallback;
+    }
+
+    function pickCatFallback(title){
+      const t = (title || "").toLowerCase();
+      if(t.includes("чай") || t.includes("tea")) return DEFAULT_IMG.tea;
+      if(t.includes("коф") || t.includes("coffee")) return DEFAULT_IMG.coffee;
+      if(t.includes("дес") || t.includes("dessert")) return DEFAULT_IMG.dessert;
+      return DEFAULT_IMG.cat;
+    }
+
+    /***********************
+     * ✅ Fix SAVE: anonymous auth
+     ***********************/
+    async function ensureSignedIn(){
+      try{
+        if(auth.currentUser) return;
+        await auth.signInAnonymously();
+        console.log("Signed in anonymously");
+      }catch(e){
+        console.error("Auth error:", e);
+      }
+    }
+
+    /***********************
+     * State + i18n
+     ***********************/
+    const state = {
+      lang: localStorage.getItem("lang") || "ru",
+      route: "cats", // cats | items
+      catId: null,
+      catName: "",
+      admin: false,
+    };
+
+    const T = {
+      ru: {
+        back: "← Back",
+        promos: "Акции и новинки",
+        categories: "Категории",
+        items: "Меню",
+        tapToOpen: "Нажми, чтобы открыть",
+        noCats: "Категорий пока нет. Добавь их через Admin или нажми Add demo menu.",
+        noItems: "Пока нет позиций. Добавь их через Admin.",
+        adminTitle: "Admin panel",
+        adminHint: "Добавляй/удаляй категории, позиции и акции.",
+        addCat: "Add category",
+        addItem: "Add item",
+        addPromo: "Add promo",
+        seed: "Seed demo data",
+        lock: "Lock",
+        close: "Close",
+        save: "Save",
+        cancel: "Cancel",
+        titleRU: "Title RU",
+        titleEN: "Title EN",
+        imageURL: "Image URL (можно пусто)",
+        order: "Order (number)",
+        catPick: "CategoryId",
+        nameRU: "Name RU",
+        nameEN: "Name EN",
+        descRU: "Состав / описание (RU)",
+        descEN: "Ingredients / description (EN)",
+        price: "Цена (сом)",
+        delete: "Удалить",
+        confirmDelCat: "Удалить категорию и все позиции в ней?",
+        confirmDelItem: "Удалить позицию?",
+        confirmDelPromo: "Удалить акцию?",
+        details: "Детали",
+        saved: "Saved ✅",
+        saving: "Saving...",
+        bonusTitle: "Bonus mini-game",
+        bonusHint: "Нажми на чашку, чтобы выиграть бонусы",
+        bonusSaved: "Бонусы сохраняются (localStorage).",
+        qrTitle: "QR-код меню",
+        qrHint: "Этот QR ведёт на текущую ссылку.",
+      },
+      en: {
+        back: "← Back",
+        promos: "Promos & New",
+        categories: "Categories",
+        items: "Menu",
+        tapToOpen: "Tap to open",
+        noCats: "No categories yet. Add via Admin or click Add demo menu.",
+        noItems: "No items yet. Add via Admin.",
+        adminTitle: "Admin panel",
+        adminHint: "Add/delete categories, items and promos.",
+        addCat: "Add category",
+        addItem: "Add item",
+        addPromo: "Add promo",
+        seed: "Seed demo data",
+        lock: "Lock",
+        close: "Close",
+        save: "Save",
+        cancel: "Cancel",
+        titleRU: "Title RU",
+        titleEN: "Title EN",
+        imageURL: "Image URL (optional)",
+        order: "Order (number)",
+        catPick: "CategoryId",
+        nameRU: "Name RU",
+        nameEN: "Name EN",
+        descRU: "Description (RU)",
+        descEN: "Description (EN)",
+        price: "Price (KGS)",
+        delete: "Delete",
+        confirmDelCat: "Delete category and all items inside?",
+        confirmDelItem: "Delete item?",
+        confirmDelPromo: "Delete promo?",
+        details: "Details",
+        saved: "Saved ✅",
+        saving: "Saving...",
+        bonusTitle: "Bonus mini-game",
+        bonusHint: "Tap the cup to win bonuses",
+        bonusSaved: "Bonuses saved (localStorage).",
+        qrTitle: "Menu QR code",
+        qrHint: "This QR opens current link.",
+      }
+    };
+
+    function tr(key){
+      const lang = state.lang || "ru";
+      return (T[lang] && T[lang][key]) ? T[lang][key] : key;
+    }
+
+    /***********************
+     * UI refs
+     ***********************/
+    const content = document.getElementById("content");
+    const backBtn = document.getElementById("backBtn");
+    const brandBtn = document.getElementById("brandBtn");
+    const statusPill = document.getElementById("statusPill");
+    const adminBtn = document.getElementById("adminBtn");
+    const bonusBtn = document.getElementById("bonusBtn");
+    const qrBtn = document.getElementById("qrBtn");
+
+    const promosList = document.getElementById("promosList");
+    const promosEmpty = document.getElementById("promosEmpty");
+    const promosTitle = document.getElementById("promosTitle");
+
+    const modalWrap = document.getElementById("modalWrap");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalFoot = document.getElementById("modalFoot");
+    const modalClose = document.getElementById("modalClose");
+
+    const toast = document.getElementById("toast");
+
+    /***********************
+     * Helpers
+     ***********************/
+    function showToast(text){
+      toast.textContent = text;
+      toast.classList.add("show");
+      setTimeout(()=>toast.classList.remove("show"), 1600);
+    }
+
+    function openModal({title, bodyHTML, footerButtons=[]}){
+      modalTitle.textContent = title;
+      modalBody.innerHTML = bodyHTML;
+      modalFoot.innerHTML = "";
+      footerButtons.forEach(btn=>{
+        const b = document.createElement("button");
+        b.className = btn.className || "btn";
+        b.textContent = btn.text;
+        b.onclick = btn.onClick;
+        if(btn.id) b.id = btn.id;
+        modalFoot.appendChild(b);
+      });
+      modalWrap.style.display = "flex";
+    }
+    function closeModal(){
+      modalWrap.style.display = "none";
+      modalBody.innerHTML = "";
+      modalFoot.innerHTML = "";
+    }
+    modalClose.onclick = closeModal;
+    modalWrap.addEventListener("click", (e)=>{ if(e.target === modalWrap) closeModal(); });
+
+    function setStatus(ok){
+      statusPill.textContent = ok ? "online" : "offline";
+      statusPill.style.color = ok ? "#1f7a3a" : "#a33";
+      statusPill.style.borderColor = ok ? "rgba(31,122,58,.25)" : "rgba(163,51,51,.25)";
+      statusPill.style.background = ok ? "rgba(31,122,58,.08)" : "rgba(163,51,51,.08)";
+    }
+
+    async function quickPing(){
+      try{
+        await db.collection("_ping").limit(1).get();
+        setStatus(true);
+      }catch(e){
+        setStatus(false);
+      }
+    }
+
+    function route(to){
+      state.route = to;
+      render();
+    }
+
+    function goBack(){
+      if(state.route === "items"){
+        state.catId = null;
+        state.catName = "";
+        route("cats");
+      }else{
+        route("cats");
+      }
+    }
+
+    function safeNum(v){
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function explainFirestoreError(e){
+      console.error(e);
+      const msg = (e && (e.message || e.code)) ? (e.message || e.code) : "Firestore error";
+      if((e && e.code === "permission-denied") || String(msg).toLowerCase().includes("permission")){
+        showToast("Firestore: permission denied (fix Rules + auth).");
+        return;
+      }
+      if((e && e.code === "failed-precondition") || String(msg).toLowerCase().includes("failed-precondition")){
+        showToast("Firestore: index required (create index in console).");
+        return;
+      }
+      showToast("Firestore: " + msg);
+    }
+
+    /***********************
+     * Render
+     ***********************/
+    function render(){
+      backBtn.textContent = tr("back");
+      promosTitle.textContent = tr("promos");
+      backBtn.classList.toggle("hidden", state.route !== "items");
+
+      if(state.route === "cats") renderCategories();
+      if(state.route === "items") renderItems();
+    }
+
+    async function renderCategories(){
+      content.innerHTML = `
+        <div class="hero">
+          <div>
+            <h1>☕ Coffee Menu</h1>
+            <div class="sub">Fast • Mobile-friendly • Promos & Bonuses</div>
+          </div>
+          <div class="heroRight">
+            <button class="heroBtn" id="heroLangBtn">🌍 Language: ${(state.lang||"ru").toUpperCase()}</button>
+            <button class="heroBtn" id="heroDemoBtn">✨ Add demo menu</button>
+          </div>
+        </div>
+
+        <div class="h">
+          <h2>🗂 ${tr("categories")}</h2>
+          <div class="muted">${(state.lang||"ru").toUpperCase()}</div>
+        </div>
+        <div class="muted">${tr("tapToOpen")}</div>
+        <div class="hr"></div>
+        <div id="catsGrid" class="grid"></div>
+        <div id="catsEmpty" class="muted" style="display:none; margin-top:10px;">${tr("noCats")}</div>
+      `;
+
+      document.getElementById("heroLangBtn").onclick = () => {
+        state.lang = (state.lang === "ru") ? "en" : "ru";
+        localStorage.setItem("lang", state.lang);
+        loadPromos();
+        render();
+      };
+      document.getElementById("heroDemoBtn").onclick = async () => {
+        await seedDemoData();
+      };
+
+      const grid = document.getElementById("catsGrid");
+      const empty = document.getElementById("catsEmpty");
+      grid.innerHTML = "";
+      empty.style.display = "none";
+
+      try{
+        const snap = await db.collection("categories").orderBy("order","asc").get();
+
+        // ✅ auto-seed to make it clickable
+        if(snap.empty){
+          empty.style.display = "block";
+          await seedDemoData();
+          return renderCategories();
+        }
+
+        snap.forEach(doc=>{
+          const c = doc.data();
+          const name = (state.lang==="en")
+            ? (c.title_en || c.title_ru || "Category")
+            : (c.title_ru || c.title_en || "Категория");
+
+          const img = safeImg(c.image, pickCatFallback(name));
+
+          const card = document.createElement("div");
+          card.className = "item";
+          card.innerHTML = `
+            <img class="img" loading="lazy" src="${img}" alt="${name}" onerror="this.src='${DEFAULT_IMG.cat}'">
+            <div class="pad">
+              <div class="rowline">
+                <div class="title">${name}</div>
+                ${state.admin ? `<button class="btn small danger" data-delcat="${doc.id}">${tr("delete")}</button>` : ``}
+              </div>
+              <div class="desc">${tr("tapToOpen")}</div>
+            </div>
+          `;
+
+          card.addEventListener("click", (e)=>{
+            if(e.target && e.target.dataset && e.target.dataset.delcat) return;
+            state.catId = doc.id;
+            state.catName = name;
+            route("items");
+          });
+
+          if(state.admin){
+            const delBtn = card.querySelector(`[data-delcat="${doc.id}"]`);
+            delBtn.addEventListener("click", async (e)=>{
+              e.stopPropagation();
+              if(!confirm(tr("confirmDelCat"))) return;
+              try{
+                await deleteCategoryAndItems(doc.id);
+                showToast("OK");
+                renderCategories();
+              }catch(err){ explainFirestoreError(err); }
+            });
+          }
+
+          grid.appendChild(card);
+        });
+
+      }catch(e){
+        explainFirestoreError(e);
+      }
+    }
+
+    async function renderItems(){
+      content.innerHTML = `
+        <div class="h">
+          <h2>📋 ${tr("items")}: <span style="color:var(--accent)">${state.catName}</span></h2>
+        </div>
+        <div class="muted">${tr("tapToOpen")}</div>
+        <div class="hr"></div>
+        <div id="itemsGrid" class="grid"></div>
+        <div id="itemsEmpty" class="muted" style="display:none; margin-top:10px;">${tr("noItems")}</div>
+      `;
+
+      const grid = document.getElementById("itemsGrid");
+      const empty = document.getElementById("itemsEmpty");
+      grid.innerHTML = "";
+      empty.style.display = "none";
+
+      try{
+        const snap = await db.collection("items")
+          .where("categoryId","==", state.catId)
+          .orderBy("order","asc")
+          .get();
+
+        if(snap.empty){ empty.style.display = "block"; return; }
+
+        snap.forEach(doc=>{
+          const it = doc.data();
+          const name = (state.lang==="en") ? (it.name_en || it.name_ru || "Item") : (it.name_ru || it.name_en || "Позиция");
+          const desc = (state.lang==="en") ? (it.desc_en || it.desc_ru || "") : (it.desc_ru || it.desc_en || "");
+          const price = safeNum(it.price);
+          const img = safeImg(it.image, DEFAULT_IMG.item);
+
+          const card = document.createElement("div");
+          card.className = "item";
+          card.innerHTML = `
+            <img class="img" loading="lazy" src="${img}" alt="${name}" onerror="this.src='${DEFAULT_IMG.item}'">
+            <div class="pad">
+              <div class="rowline">
+                <div class="title">${name}</div>
+                <div class="price">${price} сом</div>
+              </div>
+              <div class="desc">${desc}</div>
+              ${state.admin ? `<div class="rowline"><button class="btn small danger" data-delitem="${doc.id}">${tr("delete")}</button></div>` : ``}
+            </div>
+          `;
+
+          card.addEventListener("click", (e)=>{
+            if(e.target && e.target.dataset && e.target.dataset.delitem) return;
+            openModal({
+              title: `${tr("details")}: ${name}`,
+              bodyHTML: `
+                <img class="detailImg" src="${img}" alt="${name}" onerror="this.src='${DEFAULT_IMG.item}'">
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:center;">
+                  <div style="font-weight:900; font-size:18px;">${name}</div>
+                  <div style="font-weight:900; font-size:18px; color:var(--accent)">${price} сом</div>
+                </div>
+                <div class="hr"></div>
+                <div class="muted">${desc || "-"}</div>
+              `,
+              footerButtons: [{ text: tr("close"), className:"btn", onClick: closeModal }]
+            });
+          });
+
+          if(state.admin){
+            const delBtn = card.querySelector(`[data-delitem="${doc.id}"]`);
+            delBtn.addEventListener("click", async (e)=>{
+              e.stopPropagation();
+              if(!confirm(tr("confirmDelItem"))) return;
+              try{
+                await db.collection("items").doc(doc.id).delete();
+                showToast("OK");
+                renderItems();
+              }catch(err){ explainFirestoreError(err); }
+            });
+          }
+
+          grid.appendChild(card);
+        });
+
+      }catch(e){
+        explainFirestoreError(e);
+      }
+    }
+
+    /***********************
+     * Promos
+     ***********************/
+    async function loadPromos(){
+      promosList.innerHTML = "";
+      promosEmpty.style.display = "none";
+
+      try{
+        const snap = await db.collection("promos").orderBy("order","asc").get();
+        if(snap.empty){ promosEmpty.style.display = "block"; return; }
+
+        snap.forEach(doc=>{
+          const p = doc.data();
+          const title = (state.lang==="en") ? (p.title_en || p.title_ru || "Promo") : (p.title_ru || p.title_en || "Акция");
+          const img = safeImg(p.image, DEFAULT_IMG.promo);
+
+          const el = document.createElement("div");
+          el.className = "promo";
+          el.innerHTML = `
+            <img loading="lazy" src="${img}" alt="${title}" onerror="this.src='${DEFAULT_IMG.promo}'">
+            <div class="pad">
+              <div class="chip">✨ ${title}</div>
+              ${state.admin ? `<button class="btn small danger" data-delp="${doc.id}">🗑</button>` : `<span class="pill">promo</span>`}
+            </div>
+          `;
+
+          el.addEventListener("click", (e)=>{
+            if(e.target && e.target.dataset && e.target.dataset.delp) return;
+            openModal({
+              title: title,
+              bodyHTML: `<img class="detailImg" src="${img}" alt="${title}" onerror="this.src='${DEFAULT_IMG.promo}'">`,
+              footerButtons: [{ text: tr("close"), className:"btn", onClick: closeModal }]
+            });
+          });
+
+          if(state.admin){
+            const delp = el.querySelector(`[data-delp="${doc.id}"]`);
+            delp.addEventListener("click", async (e)=>{
+              e.stopPropagation();
+              if(!confirm(tr("confirmDelPromo"))) return;
+              try{
+                await db.collection("promos").doc(doc.id).delete();
+                showToast("OK");
+                loadPromos();
+              }catch(err){ explainFirestoreError(err); }
+            });
+          }
+
+          promosList.appendChild(el);
+        });
+
+      }catch(e){
+        explainFirestoreError(e);
+        promosEmpty.style.display = "block";
+      }
+    }
+
+    /***********************
+     * Admin
+     ***********************/
+    function openAdmin(){
+      if(!state.admin){
+        const pass = prompt("Admin password (demo): 1234");
+        if(pass !== "1234") return showToast("Wrong password");
+        state.admin = true;
+        showToast("Admin ON");
+        loadPromos();
+        render();
+      }
+
+      openModal({
+        title: tr("adminTitle"),
+        bodyHTML: `
+          <div class="muted">${tr("adminHint")}</div>
+          <div class="hr"></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn primary" id="addCatBtn">➕ ${tr("addCat")}</button>
+            <button class="btn primary" id="addItemBtn">➕ ${tr("addItem")}</button>
+            <button class="btn primary" id="addPromoBtn">➕ ${tr("addPromo")}</button>
+            <button class="btn" id="seedBtn">✨ ${tr("seed")}</button>
+            <button class="btn" id="lockBtn">🔒 ${tr("lock")}</button>
+          </div>
+          <div class="hr"></div>
+          <div class="muted" style="font-size:13px;">
+            Если Save не сохраняет: проверь Firestore Rules (write: request.auth != null).<br/>
+            Если “index required”: нажми Create Index в Console.
+          </div>
+        `,
+        footerButtons: [{ text: tr("close"), className:"btn", onClick: closeModal }]
+      });
+
+      document.getElementById("addCatBtn").onclick = openAddCategory;
+      document.getElementById("addItemBtn").onclick = openAddItem;
+      document.getElementById("addPromoBtn").onclick = openAddPromo;
+      document.getElementById("seedBtn").onclick = seedDemoData;
+      document.getElementById("lockBtn").onclick = ()=>{
+        state.admin = false;
+        showToast("Admin OFF");
+        closeModal();
+        loadPromos();
+        render();
+      };
+    }
+
+    function openAddCategory(){
+      openModal({
+        title: tr("addCat"),
+        bodyHTML: `
+          <div class="form">
+            <div class="field">
+              <label>${tr("titleRU")}</label>
+              <input id="cRu" placeholder="Кофе / Чай / Десерты" />
+            </div>
+            <div class="field">
+              <label>${tr("titleEN")}</label>
+              <input id="cEn" placeholder="Coffee / Tea / Desserts" />
+            </div>
+            <div class="field">
+              <label>${tr("imageURL")}</label>
+              <input id="cImg" placeholder="Можно пусто — будет авто-картинка" />
+            </div>
+            <div class="field">
+              <label>${tr("order")}</label>
+              <input id="cOrder" type="number" value="1" />
+            </div>
+          </div>
+        `,
+        footerButtons: [
+          { text: tr("cancel"), className:"btn", onClick: closeModal },
+          { text: tr("save"), className:"btn primary", onClick: saveCategory, id:"saveBtn" }
+        ]
+      });
+    }
+
+    async function saveCategory(){
+      await ensureSignedIn();
+      showToast(tr("saving"));
+      const saveBtn = document.getElementById("saveBtn");
+      if(saveBtn) saveBtn.disabled = true;
+
+      const title_ru = document.getElementById("cRu").value.trim();
+      const title_en = document.getElementById("cEn").value.trim();
+      const image = document.getElementById("cImg").value.trim();
+      const order = safeNum(document.getElementById("cOrder").value);
+
+      if(!title_ru && !title_en){
+        if(saveBtn) saveBtn.disabled = false;
+        return showToast("Fill title");
+      }
+
+      const fallback = pickCatFallback(title_en || title_ru);
+      const finalImg = safeImg(image, fallback);
+
+      try{
+        await db.collection("categories").add({ title_ru, title_en, image: finalImg, order });
+        showToast(tr("saved"));
+        closeModal();
+        renderCategories();
+      }catch(e){
+        explainFirestoreError(e);
+        if(saveBtn) saveBtn.disabled = false;
+      }
+    }
+
+    function openAddItem(){
+      openModal({
+        title: tr("addItem"),
+        bodyHTML: `
+          <div class="form">
+            <div class="field">
+              <label>${tr("catPick")}</label>
+              <input id="iCat" placeholder="Открой категорию → сюда подставится автоматически" />
+            </div>
+            <div class="field">
+              <label>${tr("nameRU")}</label>
+              <input id="iRu" placeholder="Капучино" />
+            </div>
+            <div class="field">
+              <label>${tr("nameEN")}</label>
+              <input id="iEn" placeholder="Cappuccino" />
+            </div>
+            <div class="field">
+              <label>${tr("descRU")}</label>
+              <textarea id="iDescRu" placeholder="Эспрессо, молоко, пенка"></textarea>
+            </div>
+            <div class="field">
+              <label>${tr("descEN")}</label>
+              <textarea id="iDescEn" placeholder="Espresso, milk, foam"></textarea>
+            </div>
+            <div class="field">
+              <label>${tr("imageURL")}</label>
+              <input id="iImg" placeholder="Можно пусто — будет авто-картинка" />
+            </div>
+            <div class="field">
+              <label>${tr("price")}</label>
+              <input id="iPrice" type="number" value="200" />
+            </div>
+            <div class="field">
+              <label>${tr("order")}</label>
+              <input id="iOrder" type="number" value="1" />
+            </div>
+          </div>
+        `,
+        footerButtons: [
+          { text: tr("cancel"), className:"btn", onClick: closeModal },
+          { text: tr("save"), className:"btn primary", onClick: saveItem, id:"saveBtn" }
+        ]
+      });
+
+      document.getElementById("iCat").value = state.catId || "";
+    }
+
+    async function saveItem(){
+      await ensureSignedIn();
+      showToast(tr("saving"));
+      const saveBtn = document.getElementById("saveBtn");
+      if(saveBtn) saveBtn.disabled = true;
+
+      const categoryId = document.getElementById("iCat").value.trim();
+      const name_ru = document.getElementById("iRu").value.trim();
+      const name_en = document.getElementById("iEn").value.trim();
+      const desc_ru = document.getElementById("iDescRu").value.trim();
+      const desc_en = document.getElementById("iDescEn").value.trim();
+      const image = document.getElementById("iImg").value.trim();
+      const price = safeNum(document.getElementById("iPrice").value);
+      const order = safeNum(document.getElementById("iOrder").value);
+
+      if(!categoryId){
+        if(saveBtn) saveBtn.disabled = false;
+        return showToast("CategoryId missing");
+      }
+      if(!name_ru && !name_en){
+        if(saveBtn) saveBtn.disabled = false;
+        return showToast("Fill name");
+      }
+
+      const finalImg = safeImg(image, DEFAULT_IMG.item);
+
+      try{
+        await db.collection("items").add({
+          categoryId, name_ru, name_en, desc_ru, desc_en,
+          image: finalImg, price, order,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        showToast(tr("saved"));
+        closeModal();
+        if(state.route==="items") renderItems(); else renderCategories();
+      }catch(e){
+        explainFirestoreError(e);
+        if(saveBtn) saveBtn.disabled = false;
+      }
+    }
+
+    function openAddPromo(){
+      openModal({
+        title: tr("addPromo"),
+        bodyHTML: `
+          <div class="form">
+            <div class="field">
+              <label>${tr("titleRU")}</label>
+              <input id="pRu" placeholder="-20% Латте / Новинка: Матча" />
+            </div>
+            <div class="field">
+              <label>${tr("titleEN")}</label>
+              <input id="pEn" placeholder="-20% Latte / New: Matcha" />
+            </div>
+            <div class="field">
+              <label>${tr("imageURL")}</label>
+              <input id="pImg" placeholder="Можно пусто — будет авто-картинка" />
+            </div>
+            <div class="field">
+              <label>${tr("order")}</label>
+              <input id="pOrder" type="number" value="1" />
+            </div>
+          </div>
+        `,
+        footerButtons: [
+          { text: tr("cancel"), className:"btn", onClick: closeModal },
+          { text: tr("save"), className:"btn primary", onClick: savePromo, id:"saveBtn" }
+        ]
+      });
+    }
+
+    async function savePromo(){
+      await ensureSignedIn();
+      showToast(tr("saving"));
+      const saveBtn = document.getElementById("saveBtn");
+      if(saveBtn) saveBtn.disabled = true;
+
+      const title_ru = document.getElementById("pRu").value.trim();
+      const title_en = document.getElementById("pEn").value.trim();
+      const image = document.getElementById("pImg").value.trim();
+      const order = safeNum(document.getElementById("pOrder").value);
+
+      if(!title_ru && !title_en){
+        if(saveBtn) saveBtn.disabled = false;
+        return showToast("Fill title");
+      }
+
+      const finalImg = safeImg(image, DEFAULT_IMG.promo);
+
+      try{
+        await db.collection("promos").add({ title_ru, title_en, image: finalImg, order });
+        showToast(tr("saved"));
+        closeModal();
+        loadPromos();
+      }catch(e){
+        explainFirestoreError(e);
+        if(saveBtn) saveBtn.disabled = false;
+      }
+    }
+
+    async function deleteCategoryAndItems(catId){
+      const items = await db.collection("items").where("categoryId","==",catId).get();
+      const batch = db.batch();
+      items.forEach(d => batch.delete(d.ref));
+      batch.delete(db.collection("categories").doc(catId));
+      await batch.commit();
+    }
+
+    async function seedDemoData(){
+      await ensureSignedIn();
+      showToast(tr("saving"));
+
+      try{
+        // don't spam duplicates: simple check
+        const existing = await db.collection("categories").limit(1).get();
+        if(!existing.empty){
+          showToast("Demo already exists ✅");
+          closeModal();
+          renderCategories();
+          return;
+        }
+
+        const catCoffee = await db.collection("categories").add({
+          title_ru:"Кофе", title_en:"Coffee", image: DEFAULT_IMG.coffee, order:1
+        });
+        const catTea = await db.collection("categories").add({
+          title_ru:"Чай", title_en:"Tea", image: DEFAULT_IMG.tea, order:2
+        });
+        const catDessert = await db.collection("categories").add({
+          title_ru:"Десерты", title_en:"Desserts", image: DEFAULT_IMG.dessert, order:3
+        });
+
+        await db.collection("items").add({
+          categoryId: catCoffee.id,
+          name_ru:"Капучино", name_en:"Cappuccino",
+          desc_ru:"Эспрессо, молоко, пенка", desc_en:"Espresso, milk, foam",
+          image: DEFAULT_IMG.item, price:200, order:1
+        });
+
+        await db.collection("items").add({
+          categoryId: catTea.id,
+          name_ru:"Матча", name_en:"Matcha",
+          desc_ru:"Матча, молоко", desc_en:"Matcha, milk",
+          image: DEFAULT_IMG.tea, price:220, order:1
+        });
+
+        await db.collection("items").add({
+          categoryId: catDessert.id,
+          name_ru:"Чизкейк", name_en:"Cheesecake",
+          desc_ru:"Сливочный сыр, ваниль", desc_en:"Cream cheese, vanilla",
+          image: DEFAULT_IMG.dessert, price:250, order:1
+        });
+
+        await db.collection("promos").add({
+          title_ru:"-20% на Латте", title_en:"-20% Latte",
+          image: DEFAULT_IMG.promo, order:1
+        });
+
+        showToast("Demo added ✅");
+        closeModal();
+        loadPromos();
+        renderCategories();
+      }catch(e){
+        explainFirestoreError(e);
+      }
+    }
+
+    /***********************
+     * Bonus mini-game
+     ***********************/
+    function openBonus(){
+      const current = safeNum(localStorage.getItem("bonus") || 0);
+      openModal({
+        title: tr("bonusTitle"),
+        bodyHTML: `
+          <div class="muted">${tr("bonusHint")}</div>
+          <div class="hr"></div>
+          <div style="display:flex; justify-content:center; padding:14px;">
+            <button class="btn primary" id="cupBtn" style="width:120px; height:120px; border-radius:22px; font-size:34px;">☕</button>
+          </div>
+          <div style="text-align:center; font-weight:900; font-size:18px;">
+            Bonus: <span id="bonusCount">${current}</span>
+          </div>
+          <div class="hr"></div>
+          <div class="muted">${tr("bonusSaved")}</div>
+        `,
+        footerButtons: [{ text: tr("close"), className:"btn", onClick: closeModal }]
+      });
+
+      document.getElementById("cupBtn").onclick = ()=>{
+        const add = Math.floor(Math.random()*7)+1;
+        const now = safeNum(localStorage.getItem("bonus") || 0) + add;
+        localStorage.setItem("bonus", now);
+        document.getElementById("bonusCount").textContent = now;
+        showToast("+" + add);
+      };
+    }
+
+    /***********************
+     * QR modal
+     ***********************/
+    function openQR(){
+      const url = window.location.href;
+      openModal({
+        title: tr("qrTitle"),
+        bodyHTML: `
+          <div class="qrWrap">
+            <div id="qrcode"></div>
+            <div>
+              <div class="muted">${tr("qrHint")}</div>
+              <div class="hr"></div>
+              <div class="muted">URL:</div>
+              <div class="mono">${url}</div>
+            </div>
+          </div>
+        `,
+        footerButtons: [{ text: tr("close"), className:"btn", onClick: closeModal }]
+      });
+      const qrEl = document.getElementById("qrcode");
+      qrEl.innerHTML = "";
+      new QRCode(qrEl, { text: url, width: 120, height: 120 });
+    }
+
+    /***********************
+     * Events
+     ***********************/
+    backBtn.onclick = goBack;
+    brandBtn.onclick = ()=>{ state.route==="items" ? goBack() : render(); };
+    adminBtn.onclick = openAdmin;
+    bonusBtn.onclick = openBonus;
+    qrBtn.onclick = openQR;
+
+    /***********************
+     * ✅ Global error toasts (so you SEE why Save fails)
+     ***********************/
+    window.addEventListener("error", (e)=>{
+      console.error("JS Error:", e.message);
+      showToast("JS error (open Console F12)");
+    });
+    window.addEventListener("unhandledrejection", (e)=>{
+      console.error("Promise Error:", e.reason);
+      const txt = e.reason?.code || e.reason?.message || "check console";
+      showToast("Error: " + txt);
+    });
+
+    /***********************
+     * Init
+     ***********************/
+    (async function init(){
+      await ensureSignedIn();   // ✅ critical for save
+      auth.onAuthStateChanged((u)=>{
+        console.log("AUTH:", u ? "OK" : "NO");
+      });
+
+      await quickPing();
+      await loadPromos();
+      render();
+      setInterval(quickPing, 6000);
+    })();
+  </script>
+</body>
+</html>
